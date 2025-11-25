@@ -1,64 +1,80 @@
-const Product = require("../models/Product");
+const { PrismaClient } = require("@prisma/client");
+const prisma = new PrismaClient();
 
 // GET /api/products
-const getAllProducts = (req, res) => {
-  const products = Product.getAllProducts();
-  res.json(products);
+const getAllProducts = async (req, res) => {
+  try {
+    const products = await prisma.product.findMany();
+    res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: "Error retrieving products", error });
+  }
 };
 
 // GET /api/products/:id
-const getProductById = (req, res) => {
-  const id = parseInt(req.params.id, 10); // نقرأ :id من الرابط
+const getProductById = async (req, res) => {
+  const id = parseInt(req.params.id);
 
-  const product = Product.getProductById(id);
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id }
+    });
 
-  if (!product) {
-    return res.status(404).json({ message: "Product not found" });
+    if (!product) return res.status(404).json({ message: "Product not found" });
+
+    res.json(product);
+  } catch (error) {
+    res.status(500).json({ message: "Error retrieving product", error });
   }
-
-  res.json(product);
 };
 
 // POST /api/products
-const createProduct = (req, res) => {
-  const { name, price } = req.body; // نقرأ البيانات من جسم الطلب (body)
+const createProduct = async (req, res) => {
+  const { name, price } = req.body;
 
-  // تحقق بسيط من الإدخال
-  if (!name || price == null) {
-    return res.status(400).json({ message: "Name and price are required" });
+  try {
+    const newProduct = await prisma.product.create({
+      data: { name, price }
+    });
+
+    res.status(201).json(newProduct);
+  } catch (error) {
+    res.status(500).json({ message: "Error creating product", error });
   }
-
-  const newProduct = Product.createProduct({ name, price });
-
-  res.status(201).json(newProduct);
 };
 
 // PUT /api/products/:id
-const updateProduct = (req, res) => {
-  const id = parseInt(req.params.id, 10);
+const updateProduct = async (req, res) => {
+  const id = parseInt(req.params.id);
   const { name, price } = req.body;
 
-  const updated = Product.updateProduct(id, { name, price });
-  if (!updated) {
-    return res.status(404).json({ message: "Product not found" });
-  }
+  try {
+    const updated = await prisma.product.update({
+      where: { id },
+      data: { name, price }
+    });
 
-  res.json(updated);
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ message: "Error updating product", error });
+  }
 };
 
 // DELETE /api/products/:id
-const deleteProduct = (req, res) => {
-  const id = parseInt(req.params.id, 10);
+const deleteProduct = async (req, res) => {
+  const id = parseInt(req.params.id);
 
-  const deleted = Product.deleteProduct(id);
-  if (!deleted) {
-    return res.status(404).json({ message: "Product not found" });
+  try {
+    await prisma.product.delete({
+      where: { id },
+    });
+
+    res.json({ message: "Product deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: "Error deleting product", error });
   }
-
-  res.json({ message: "Product deleted successfully", deleted });
 };
 
-// نحدّث التصدير:
 module.exports = {
   getAllProducts,
   getProductById,

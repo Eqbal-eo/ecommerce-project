@@ -4,9 +4,7 @@ require("dotenv").config();
 
 const app = express(); 
 
-const productRoutes = require("./routes/productRoutes"); // استيراد راوتر المنتجات
-
-// Middlewares
+// Middlewares (must be before routes)
 app.use(cors());
 app.use(express.json());
 
@@ -15,7 +13,11 @@ app.get("/", (req, res) => {
   res.json({ message: "E-commerce API is running 🚀" });
 });
 
-// استخدام راوتر المنتجات
+// Routes
+const productRoutes = require("./routes/productRoutes");
+const authRoutes = require("./routes/authRoutes");
+
+app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes); 
 
 const PORT = process.env.PORT || 5000;
